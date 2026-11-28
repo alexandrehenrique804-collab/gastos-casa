@@ -305,7 +305,7 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===================== CONFIGURAÇÃO ===================== */
 const firebaseConfig = {
@@ -316,7 +316,9 @@ const firebaseConfig = {
   messagingSenderId: "384474234221",
   appId: "1:384474234221:web:97631ff1ace11c7908ee64"
 };
-const USUARIOS = { "alexandrehenrique804@gmail.com": "Alexandre", "dianakarkour@gmail.com": "Diana" };
+// Quem pode entrar: "impressão digital" (SHA-256) de cada e-mail, para os e-mails não ficarem expostos no código público
+const USUARIOS = { "c9573cbb4f30b0424b89b1762d2acc5ff2426aff8d1336b2b1d48e2413946394": "Alexandre", "d01aa234541e55212ee5a60c52c2de7ed4cc19e38a79bb69804951a8d6b62418": "Diana" };
+const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const PESSOAS = ["Alexandre", "Diana"];
 const CATEGORIAS_PADRAO = ["Luz", "Água", "Condomínio", "Internet", "Gás", "Aluguel", "Outros"];
 const SEGMENTOS_PADRAO = ["Alimentação/Delivery", "Mercado", "Carro", "Saúde", "Lazer", "Vestuário", "Casa", "Outros"];
@@ -326,7 +328,7 @@ const ICONES = { "Luz": "💡", "Água": "💧", "Condomínio": "🏢", "Interne
 
 const app = initializeApp(firebaseConfig);
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
-const db = initializeFirestore(app, { localCache: persistentLocalCache() });
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, "0");
@@ -370,13 +372,14 @@ $("#btnLogin").onclick = async () => {
 getRedirectResult(auth).catch(e => msgLogin("Não foi possível entrar: " + (e.code || e.message)));
 $("#btnSair").onclick = () => { $("#dlgConfig").close(); signOut(auth); };
 
-onAuthStateChanged(auth, u => {
+onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = [];
   $("#carregando").classList.add("oculto");
   if (!u) { try { localStorage.removeItem("gastos_nome"); } catch (e) {} document.documentElement.classList.remove("logado"); state.user = null; $("#btnLogin").classList.remove("oculto"); $("#telaApp").classList.add("oculto"); $("#telaLogin").classList.remove("oculto"); return; }
   const email = (u.email || "").toLowerCase();
-  if (!USUARIOS[email]) { msgLogin(`O e-mail ${email} não tem permissão para usar este site.`); signOut(auth); return; }
-  state.user = { email, nome: USUARIOS[email] };
+  const nome = USUARIOS[await sha256(email)];
+  if (!nome) { try { localStorage.removeItem("gastos_nome"); } catch (e) {} document.documentElement.classList.remove("logado"); $("#telaApp").classList.add("oculto"); $("#telaLogin").classList.remove("oculto"); msgLogin(`O e-mail ${email} não tem permissão para usar este site.`); signOut(auth); return; }
+  state.user = { email, nome };
   try { localStorage.setItem("gastos_nome", state.user.nome); } catch (e) {}
   $("#nomeUsuario").textContent = "Olá, " + state.user.nome;
   $("#avatar").textContent = state.user.nome[0];
@@ -462,7 +465,7 @@ function desenharGraficos(porSeg, cp) {
     options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tipBRL }, scales: { x: eixoBRL, y: { grid: { display: false } } } } });
   const meses = [...Array(12)].map((_, i) => addMes(state.mes, i - 11));
   grafico("gEvol", { type: "bar", data: { labels: meses.map(mesCurto), datasets: [
-      { label: "Contas da casa", data: meses.map(m => soma(contasMes(m))), backgroundColor: "#0f766e", borderRadius: 6 },
+      { label: "Contas da casa", data: meses.map(m => soma(contasMes(m).filter(c => c.categoria !== "Fatura do cartão"))), backgroundColor: "#0f766e", borderRadius: 6 },
       { label: "Compras no cartão", type: "line", data: meses.map(m => soma(comprasMes(m))), borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: .35, pointRadius: 3 } ] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } }, tooltip: tipBRL }, scales: { y: eixoBRL, x: { grid: { display: false } } } } });
 }
@@ -528,7 +531,7 @@ function abrirConta(c) {
 $("#listaContas").onclick = async e => {
   const p = e.target.closest("[data-pago]");
   if (p) { e.stopPropagation(); const c = state.contas.find(x => x.id === p.dataset.pago); vibrar();
-    try { await updateDoc(doc(db, "contas", c.id), { pago: !c.pago, atualizadoPor: state.user.nome }); toast(!c.pago ? "Marcada como paga ✔" : "Marcada como pendente"); } catch (er) { erroDados(er); } return; }
+    updateDoc(doc(db, "contas", c.id), { pago: !c.pago, atualizadoPor: state.user.nome }).catch(erroDados); toast(!c.pago ? "Marcada como paga ✔" : "Marcada como pendente"); return; }
   const it = e.target.closest("[data-conta]"); if (it) abrirConta(state.contas.find(c => c.id === it.dataset.conta));
 };
 $("#formConta").onsubmit = async e => {
@@ -536,23 +539,24 @@ $("#formConta").onsubmit = async e => {
   const valor = parseValor($("#cValor").value);
   if (!(valor >= 0)) { toast("Digite um valor válido"); return; }
   const dados = { categoria: $("#cCatOpc").dataset.valor, valor, mes: $("#cMes").value, vencimento: $("#cVenc").value, obs: $("#cObs").value.trim(), pago: $("#cPago").checked, atualizadoPor: state.user.nome };
-  try {
-    if (contaEditando) await updateDoc(doc(db, "contas", contaEditando.id), dados);
-    else await addDoc(collection(db, "contas"), { ...dados, criadoPor: state.user.nome, criadoEm: serverTimestamp() });
-    $("#dlgConta").close(); irParaMes(dados.mes, "Conta salva");
-  } catch (er) { erroDados(er); }
+  const p = contaEditando ? updateDoc(doc(db, "contas", contaEditando.id), dados) : addDoc(collection(db, "contas"), { ...dados, criadoPor: state.user.nome, criadoEm: serverTimestamp() });
+  p.catch(erroDados);
+  $("#dlgConta").close(); irParaMes(dados.mes, "Conta salva");
 };
 $("#cExcluir").onclick = async () => {
   if (!contaEditando || !confirm("Excluir esta conta?")) return;
-  try { await deleteDoc(doc(db, "contas", contaEditando.id)); $("#dlgConta").close(); toast("Conta excluída"); } catch (er) { erroDados(er); }
+  deleteDoc(doc(db, "contas", contaEditando.id)).catch(erroDados); $("#dlgConta").close(); toast("Conta excluída");
 };
 $("#copiarContas").onclick = async () => {
-  const ant = contasMes(addMes(state.mes, -1));
-  if (!ant.length) { toast("O mês anterior não tem contas"); return; }
+  const jaTem = new Set(contasMes(state.mes).map(c => c.categoria));
+  const todas = contasMes(addMes(state.mes, -1));
+  const ant = todas.filter(c => !jaTem.has(c.categoria));
+  if (!todas.length) { toast("O mês anterior não tem contas"); return; }
+  if (!ant.length) { toast("Essas contas já estão neste mês"); return; }
   if (!confirm(`Copiar ${ant.length} conta(s) de ${nomeMes(addMes(state.mes, -1))} para ${nomeMes(state.mes)}? Todas virão como pendentes.`)) return;
   const b = writeBatch(db);
   ant.forEach(c => b.set(doc(collection(db, "contas")), { categoria: c.categoria, valor: c.valor, mes: state.mes, vencimento: c.vencimento ? addMesData(c.vencimento, 1) : "", obs: c.obs || "", pago: false, criadoPor: state.user.nome, criadoEm: serverTimestamp() }));
-  try { await b.commit(); vibrar(); toast("Contas copiadas ✔"); } catch (er) { erroDados(er); }
+  b.commit().catch(erroDados); vibrar(); toast("Contas copiadas ✔");
 };
 
 /* ---------- CARTÃO ---------- */
@@ -581,12 +585,12 @@ $("#formCompra").onsubmit = async e => {
   const valor = parseValor($("#pValor").value), data = $("#pData").value;
   if (!(valor > 0)) { toast("Digite um valor válido"); return; }
   const base = { loja: $("#pLoja").value.trim(), quem: $("#pQuemOpc").dataset.valor, segmento: $("#pSegOpc").dataset.valor, atualizadoPor: state.user.nome };
-  try {
+  {
     if (compraEditando) {
       const b = writeBatch(db);
       b.update(doc(db, "compras", compraEditando.id), { ...base, valor, data, mes: data.slice(0, 7) });
       if (compraEditando.grupo) state.compras.filter(x => x.grupo === compraEditando.grupo && x.id !== compraEditando.id).forEach(x => b.update(doc(db, "compras", x.id), base));
-      await b.commit();
+      b.commit().catch(erroDados);
     } else {
       const n = Math.max(1, Math.min(36, parseInt($("#pParc").value) || 1));
       const centavos = Math.round(valor * 100), parte = Math.floor(centavos / n);
@@ -596,23 +600,23 @@ $("#formCompra").onsubmit = async e => {
         const d = addMesData(data, i), v = (i === n - 1 ? centavos - parte * (n - 1) : parte) / 100;
         b.set(doc(collection(db, "compras")), { ...base, valor: v, data: d, mes: d.slice(0, 7), parcela: i + 1, totalParcelas: n, grupo, valorTotal: valor, criadoPor: state.user.nome, criadoEm: serverTimestamp() });
       }
-      await b.commit();
+      b.commit().catch(erroDados);
     }
     $("#dlgCompra").close(); irParaMes(data.slice(0, 7), "Compra salva");
-  } catch (er) { erroDados(er); }
+  }
 };
 $("#pExcluir").onclick = async () => {
   const c = compraEditando; if (!c) return;
   if (c.grupo && c.totalParcelas > 1) { $("#txtExcluirParc").textContent = `Esta compra em ${c.loja} tem ${c.totalParcelas} parcelas. O que deseja excluir?`; $("#dlgExcluirParc").showModal(); return; }
   if (!confirm("Excluir esta compra?")) return;
-  try { await deleteDoc(doc(db, "compras", c.id)); $("#dlgCompra").close(); toast("Compra excluída"); } catch (er) { erroDados(er); }
+  deleteDoc(doc(db, "compras", c.id)).catch(erroDados); $("#dlgCompra").close(); toast("Compra excluída");
 };
 $("#exUma").onclick = async () => {
-  try { await deleteDoc(doc(db, "compras", compraEditando.id)); $("#dlgExcluirParc").close(); $("#dlgCompra").close(); toast("Parcela excluída"); } catch (er) { erroDados(er); }
+  deleteDoc(doc(db, "compras", compraEditando.id)).catch(erroDados); $("#dlgExcluirParc").close(); $("#dlgCompra").close(); toast("Parcela excluída");
 };
 $("#exTodas").onclick = async () => {
   const b = writeBatch(db); state.compras.filter(x => x.grupo === compraEditando.grupo).forEach(x => b.delete(doc(db, "compras", x.id)));
-  try { await b.commit(); $("#dlgExcluirParc").close(); $("#dlgCompra").close(); toast("Parcelas excluídas"); } catch (er) { erroDados(er); }
+  b.commit().catch(erroDados); $("#dlgExcluirParc").close(); $("#dlgCompra").close(); toast("Parcelas excluídas");
 };
 
 /* ---------- CONFIGURAÇÕES ---------- */
