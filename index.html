@@ -59,7 +59,8 @@ nav button.ativo span{background:var(--pri-cl)}
 .legenda{display:flex;justify-content:space-between;font-size:.82rem;margin-top:8px;color:var(--mut)}
 .legenda b{color:var(--txt)}
 .mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
-.mini div{background:var(--card);border-radius:16px;padding:12px 10px;box-shadow:var(--sombra);min-width:0}
+.mini .barra{background:var(--borda)}
+.mini>div{background:var(--card);border-radius:16px;padding:12px 10px;box-shadow:var(--sombra);min-width:0}
 .mini small{display:block;font-size:.7rem;color:var(--mut);font-weight:600}
 .mini b{display:block;font-size:1.25rem;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini em{display:block;font-style:normal;font-size:.72rem;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -431,7 +432,7 @@ function renderResumo() {
   $("#hVar").innerHTML = geralAnt ? `<b class="${dif > 0 ? "neg" : dif < 0 ? "pos" : ""}">${dif > 0 ? "▲ +" : dif < 0 ? "▼ " : ""}${brl(dif)}</b> (${dif > 0 ? "+" : ""}${(dif / geralAnt * 100).toFixed(0)}%) em relação a ${mesCurto(ant)}` : "Sem dados do mês anterior para comparar";
   const pc = tot ? Math.min(100, pago / tot * 100) : 0;
   $("#mini").innerHTML =
-    `<div><small>🧾 Contas${temFatura ? " (sem a fatura)" : ""}</small><b>${brl(tot)}</b><div class="barra" style="height:6px;margin:8px 0 4px"><i style="width:${pc}%"></i></div><em>${tot ? (tot - pago > 0 ? "Falta pagar " + brl(tot - pago) : "Tudo pago ✓") : "nenhuma conta"}</em></div>` +
+    `<div><small>🧾 Contas${temFatura ? " (sem a fatura)" : ""}</small><b>${brl(tot)}</b><div class="barra" style="height:6px;margin:8px 0 4px${tot ? "" : ";visibility:hidden"}"><i style="width:${pc}%"></i></div><em>${tot ? (tot - pago > 0 ? "Falta pagar " + brl(tot - pago) : "Tudo pago ✓") : "nenhuma conta"}</em></div>` +
     `<div><small>💳 Cartão</small><b>${brl(cart)}</b><div class="barra" style="height:6px;margin:8px 0 4px;visibility:hidden"></div><em>${cp.length} compra(s)</em></div>`;
   if (state.aba === "resumo") desenharGraficos(agruparPor(cp, "segmento"), cp);
 }
