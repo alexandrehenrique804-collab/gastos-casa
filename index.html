@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>Gastos da Casa</title>
-<meta name="theme-color" content="#0f766e">
+<title>Nossa Casa</title>
+<meta name="theme-color" content="#0ABAB5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gastos">
+<meta name="apple-mobile-web-app-title" content="Casa">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -16,28 +16,28 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 html.logado #telaLogin{display:none!important}html.logado #telaApp.oculto{display:block!important}
-:root{--pri:#0f766e;--pri-esc:#115e59;--pri-cl:#ccfbf1;--bg:#f2f4f7;--card:#fff;--card2:#f8fafc;--txt:#0f172a;--mut:#64748b;--borda:#e5e7eb;--verm:#dc2626;--verm-cl:#fee2e2;--verde:#16a34a;--verde-cl:#dcfce7;--amar:#f59e0b;--amar-cl:#fef3c7;--sombra:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);--nav:rgba(255,255,255,.92)}
-@media (prefers-color-scheme: dark){:root{--bg:#0b1220;--card:#131c2e;--card2:#1a2438;--txt:#e5e7eb;--mut:#94a3b8;--borda:#263248;--pri-cl:#134e4a;--verm-cl:#3b1414;--verde-cl:#12301d;--amar-cl:#3a2a08;--sombra:0 1px 2px rgba(0,0,0,.3);--nav:rgba(19,28,46,.92)}}
+:root{--pri:#089e99;--pri-esc:#067a76;--pri-cl:#d5f6f4;--bg:#f2f4f7;--card:#fff;--card2:#f8fafc;--txt:#0f172a;--mut:#64748b;--borda:#e5e7eb;--verm:#dc2626;--verm-cl:#fee2e2;--verde:#16a34a;--verde-cl:#dcfce7;--amar:#f59e0b;--amar-cl:#fef3c7;--sombra:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);--nav:rgba(255,255,255,.92)}
+@media (prefers-color-scheme: dark){:root{--bg:#0b1220;--card:#131c2e;--card2:#1a2438;--txt:#e5e7eb;--mut:#94a3b8;--borda:#263248;--pri-cl:#0d4f4c;--verm-cl:#3b1414;--verde-cl:#12301d;--amar-cl:#3a2a08;--sombra:0 1px 2px rgba(0,0,0,.3);--nav:rgba(19,28,46,.92)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;overscroll-behavior-y:none}
-html{background:#0f766e}body{min-height:100dvh}
+html{background:#0ABAB5}body{min-height:100dvh}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-user-select:none;user-select:none}
 button:active{transform:scale(.97)}
 .oculto{display:none!important}
 /* ---------- login ---------- */
-#telaLogin{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(160deg,#0f766e,#134e4a);color:#fff}
+#telaLogin{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(160deg,#0ABAB5,#078a86);color:#fff}
 #telaLogin .logo{width:92px;height:92px;border-radius:26px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:3rem;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #telaLogin h1{font-size:2rem;margin:.6em 0 .2em}
 #telaLogin p{opacity:.85;max-width:300px;margin:0}
 .btnGoogle{margin-top:32px;background:#fff;color:#0f172a;border:0;border-radius:999px;padding:15px 28px;font-weight:600;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #msgLogin{margin-top:18px;background:rgba(0,0,0,.25);padding:10px 14px;border-radius:12px;max-width:340px}
 /* ---------- topo ---------- */
-header{position:sticky;top:0;z-index:20;background:#0f766e;color:#fff;padding:calc(env(safe-area-inset-top) + 30px) 16px 14px}
+header{position:sticky;top:0;z-index:20;background:#0ABAB5;color:#fff;padding:calc(env(safe-area-inset-top) + 30px) 16px 14px}
 .topo1{display:flex;align-items:center;gap:10px}
 .avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700}
 .ola{flex:1;line-height:1.15}
-.ola small{font-size:.74rem;font-weight:600;display:block;color:#ccfbf1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ola small{font-size:.74rem;font-weight:600;display:block;color:#eafffd;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ola b{font-size:1rem}
 .icbtn{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:1.05rem;display:grid;place-items:center}
 .seletorMes{display:flex;align-items:center;justify-content:space-between;margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
@@ -52,7 +52,7 @@ nav button span{font-size:1.25rem;width:56px;height:30px;border-radius:999px;dis
 nav button.ativo{color:var(--pri)}
 nav button.ativo span{background:var(--pri-cl)}
 @media (prefers-color-scheme: dark){nav button.ativo{color:#5eead4}}
-.fab{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:21;width:60px;height:60px;border-radius:20px;border:0;background:var(--pri);color:#fff;font-size:2rem;line-height:1;box-shadow:0 8px 22px rgba(15,118,110,.45);display:grid;place-items:center}
+.fab{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:21;width:60px;height:60px;border-radius:20px;border:0;background:var(--pri);color:#fff;font-size:2rem;line-height:1;box-shadow:0 8px 22px rgba(8,158,153,.45);display:grid;place-items:center}
 /* ---------- cartões ---------- */
 .hero{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--sombra)}
 .hero .rot{font-size:.8rem;color:var(--mut);font-weight:600}
@@ -169,8 +169,8 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
 <!-- LOGIN -->
 <section id="telaLogin">
   <div class="logo">🏠</div>
-  <h1>Gastos da Casa</h1>
-  <p>Contas e cartão de Alexandre e Diana, sempre atualizados nos dois celulares.</p>
+  <h1>Nossa Casa</h1>
+  <p>Gastos, compras e tarefas da casa de Alexandre e Diana, sempre atualizados nos dois celulares.</p>
   <p id="carregando" style="margin-top:32px;opacity:.85">Carregando…</p>
   <button class="btnGoogle oculto" id="btnLogin">
     <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -184,7 +184,7 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
   <header>
     <div class="topo1">
       <div class="avatar" id="avatar"></div>
-      <div class="ola"><b id="nomeUsuario"></b><small id="ultimaAlt">Gastos da Casa</small></div>
+      <div class="ola"><b id="nomeUsuario"></b><small id="ultimaAlt">Nossa Casa</small></div>
       <button class="icbtn" id="btnConfig" aria-label="Configurações">⚙️</button>
     </div>
     <div class="seletorMes">
@@ -376,7 +376,7 @@ const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, "0");
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const DIAS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
-const CORES = ["#0f766e","#f59e0b","#6366f1","#ef4444","#10b981","#ec4899","#3b82f6","#8b5cf6","#84cc16","#64748b","#f97316","#06b6d4"];
+const CORES = ["#0ABAB5","#f59e0b","#6366f1","#ef4444","#10b981","#ec4899","#3b82f6","#8b5cf6","#84cc16","#64748b","#f97316","#06b6d4"];
 const icone = n => ICONES[n] || "🏷️";
 const brl = v => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
@@ -546,7 +546,7 @@ function desenharGraficos(porSeg, cp) {
     options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } }, tooltip: tipBRL } } });
   const meses = [...Array(12)].map((_, i) => addMes(state.mes, i - 11));
   grafico("gEvol", { type: "bar", data: { labels: meses.map(mesCurto), datasets: [
-      { label: "Contas da casa", data: meses.map(m => soma(contasMes(m).filter(c => c.categoria !== "Fatura do cartão"))), backgroundColor: "#0f766e", borderRadius: 6 },
+      { label: "Contas da casa", data: meses.map(m => soma(contasMes(m).filter(c => c.categoria !== "Fatura do cartão"))), backgroundColor: "#0ABAB5", borderRadius: 6 },
       { label: "Compras no cartão", type: "line", data: meses.map(m => soma(comprasMes(m))), borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: .35, pointRadius: 3 } ] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } }, tooltip: tipBRL }, scales: { y: eixoBRL, x: { grid: { display: false } } } } });
 }
