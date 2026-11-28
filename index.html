@@ -142,6 +142,22 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
 .chips button{border:0;background:none;color:var(--verm);font-size:1.05rem;padding:0 4px}
 .addLinha{display:flex;gap:6px}
 .addLinha input{flex:1;padding:10px;border:1px solid var(--borda);border-radius:12px;background:var(--card2);font-size:16px}
+.li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--borda)}
+.li:last-child{border-bottom:0}
+.chkc{width:26px;height:26px;border-radius:50%;border:2px solid var(--borda);background:none;color:#fff;font-weight:800;font-size:.8rem;flex-shrink:0;display:grid;place-items:center;padding:0}
+.li.feito .chkc{background:var(--verde);border-color:var(--verde)}
+.li .txt{flex:1;min-width:0;word-break:break-word}
+.li.feito .txt{color:var(--mut);text-decoration:line-through}
+.li .del{border:0;background:none;color:var(--mut);font-size:1.4rem;line-height:1;padding:0 4px}
+.addItem{display:flex;gap:8px;margin-bottom:12px}
+.addItem input{flex:1;min-width:0;padding:13px;border:1px solid var(--borda);border-radius:14px;background:var(--card);font-size:16px;outline:none}
+.addItem input:focus{border-color:var(--pri)}
+.addItem select{padding:0 8px;border:1px solid var(--borda);border-radius:14px;background:var(--card);font-size:14px;max-width:118px}
+.addItem .btn{flex:0 0 52px;font-size:1.5rem;padding:0}
+.prevTopo{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.prevTopo h2{margin:0!important}
+.prev .li{padding:9px 2px}
+.prevMais{font-size:.8rem;color:var(--mut);padding:8px 2px 0}
 .cfgTit{font-size:.8rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
 #toast{position:fixed;left:50%;bottom:calc(156px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:14px;font-size:.9rem;font-weight:600;z-index:100;max-width:90vw;opacity:0;transition:all .25s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #toast.vis{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -181,6 +197,7 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
   <main>
     <!-- RESUMO -->
     <div id="abaResumo">
+      <div class="bloco prev" id="prevMercado" style="margin:0 0 12px"></div>
       <div class="hero">
         <div class="rot">Total do mês · contas + cartão</div>
         <div class="grande" id="hTotal"></div>
@@ -188,10 +205,20 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
       </div>
       <div class="mini" id="mini"></div>
       <div class="bloco"><h2>💳 Cartão por segmento</h2><div class="graf"><canvas id="gSeg"></canvas></div><div class="vazio oculto" id="vSeg"><span class="ic">🛍️</span>Nenhuma compra no cartão neste mês.</div></div>
-      <div class="bloco"><h2>👥 Quem gastou no cartão</h2><div class="graf" style="height:150px"><canvas id="gPessoa"></canvas></div></div>
+      <div class="bloco prev" id="prevTarefas"></div>
       <div class="bloco"><h2>📈 Últimos 12 meses</h2><div class="graf"><canvas id="gEvol"></canvas></div></div>
     </div>
 
+    <!-- LISTAS (compras e tarefas) -->
+    <div id="abaListas" class="oculto">
+      <div class="segmentado" id="segListas"><button data-s="mercado" class="ativo">🛒 Compras</button><button data-s="tarefas">✅ Tarefas</button></div>
+      <form class="addItem" id="formItem"><input id="novoItem" placeholder="Adicionar à lista…" autocomplete="off" enterkeyhint="done"><select id="itemQuem" class="oculto" aria-label="Quem vai fazer"><option value="">Qualquer um</option><option>Alexandre</option><option>Diana</option></select><button class="btn" type="submit" aria-label="Adicionar">+</button></form>
+      <div id="listaItens"></div>
+    </div>
+
+    <!-- GASTOS (contas e cartão) -->
+    <div id="abaGastos" class="oculto">
+    <div class="segmentado" id="segGastos"><button data-s="contas" class="ativo">🧾 Contas</button><button data-s="cartao">💳 Cartão</button></div>
     <!-- CONTAS -->
     <div id="abaContas" class="oculto">
       <div class="faixa">
@@ -213,14 +240,15 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
       </div>
       <div id="listaCompras"></div>
     </div>
+    </div>
   </main>
 
   <button class="fab" id="fab" aria-label="Adicionar">+</button>
 
   <nav>
-    <button data-aba="contas"><span>🧾</span>Contas</button>
+    <button data-aba="listas"><span>📝</span>Listas</button>
     <button data-aba="resumo" class="ativo"><span>📊</span>Resumo</button>
-    <button data-aba="cartao"><span>💳</span>Cartão</button>
+    <button data-aba="gastos"><span>💰</span>Gastos</button>
   </nav>
 </section>
 
@@ -230,6 +258,8 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
   <h3>Adicionar</h3>
   <button id="mNovaConta"><span class="icone">🧾</span><span>Conta da casa<small>Luz, água, condomínio, fatura…</small></span></button>
   <button id="mNovaCompra"><span class="icone">💳</span><span>Compra no cartão<small>Mercado, delivery, carro… (pode parcelar)</small></span></button>
+  <button id="mNovoItem"><span class="icone">🛒</span><span>Item na lista de compras<small>O que precisa comprar</small></span></button>
+  <button id="mNovaTarefa"><span class="icone">✅</span><span>Tarefa da casa<small>O que precisa ser feito</small></span></button>
 </div></dialog>
 
 <!-- CONTA -->
@@ -366,7 +396,7 @@ const soma = a => Math.round(a.reduce((s, x) => s + (Number(x.valor) || 0), 0) *
 const vibrar = () => { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} };
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("vis"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("vis"), 2600); }
 
-const state = { contas: [], compras: [], cats: CATEGORIAS_PADRAO, segs: SEGMENTOS_PADRAO, mes: hojeMes(), user: null, aba: "resumo", fPessoa: "", fSeg: "", cartao: { fecha: null, vence: null, datas: {} } };
+const state = { contas: [], compras: [], cats: CATEGORIAS_PADRAO, segs: SEGMENTOS_PADRAO, mes: hojeMes(), user: null, aba: "resumo", fPessoa: "", fSeg: "", subGastos: "contas", subListas: "mercado", mercado: [], tarefas: [], cartao: { fecha: null, vence: null, datas: {} } };
 const difMes = (a, b) => { const [ay, am] = a.split("-").map(Number), [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
 // data em que fecha a fatura paga no mês M
 function fechamentoDe(M) {
@@ -429,6 +459,8 @@ function erroDados(e) { console.error(e); toast("Erro: " + (e.code || e.message)
 function iniciarDados() {
   unsubs.push(onSnapshot(collection(db, "contas"), s => { state.contas = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, erroDados));
   unsubs.push(onSnapshot(collection(db, "compras"), s => { state.compras = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, erroDados));
+  unsubs.push(onSnapshot(collection(db, "mercado"), s => { state.mercado = s.docs.map(d => ({ id: d.id, ...d.data() })); renderListas(); }, erroDados));
+  unsubs.push(onSnapshot(collection(db, "tarefas"), s => { state.tarefas = s.docs.map(d => ({ id: d.id, ...d.data() })); renderListas(); }, erroDados));
   unsubs.push(onSnapshot(doc(db, "config", "cartao"), s => { const d = s.exists() ? s.data() : {}; state.cartao = { fecha: d.fecha || null, vence: d.vence || null, datas: d.datas || {} }; renderFech(); }, erroDados));
   unsubs.push(onSnapshot(doc(db, "config", "ultima"), s => { if (!s.exists()) return; const d = s.data({ serverTimestamps: "estimate" }); if (d.quando) $("#ultimaAlt").textContent = `🕒 Última alteração: ${quandoTxt(d.quando.toDate())} · ${d.quem}`; }, () => {}));
   unsubs.push(onSnapshot(doc(db, "config", "categorias"), s => {
@@ -442,21 +474,34 @@ const contasMes = m => state.contas.filter(c => c.mes === m);
 const comprasMes = m => state.compras.filter(c => c.mes === m);
 
 /* ---------- NAVEGAÇÃO ---------- */
-function irAba(aba) {
+function irAba(aba, sub) {
+  if (aba === "contas" || aba === "cartao") { sub = aba; aba = "gastos"; }
+  if (aba === "mercado" || aba === "tarefas") { sub = aba; aba = "listas"; }
+  if (sub && aba === "gastos") state.subGastos = sub;
+  if (sub && aba === "listas") state.subListas = sub;
   state.aba = aba;
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("ativo", x.dataset.aba === aba));
   $("#abaResumo").classList.toggle("oculto", aba !== "resumo");
-  $("#abaContas").classList.toggle("oculto", aba !== "contas");
-  $("#abaCartao").classList.toggle("oculto", aba !== "cartao");
-  render(); window.scrollTo(0, 0);
+  $("#abaListas").classList.toggle("oculto", aba !== "listas");
+  $("#abaGastos").classList.toggle("oculto", aba !== "gastos");
+  $("#abaContas").classList.toggle("oculto", state.subGastos !== "contas");
+  $("#abaCartao").classList.toggle("oculto", state.subGastos !== "cartao");
+  $("#segGastos").querySelectorAll("button").forEach(x => x.classList.toggle("ativo", x.dataset.s === state.subGastos));
+  $(".seletorMes").classList.toggle("oculto", aba === "listas");
+  $("#fab").classList.toggle("oculto", aba === "listas");
+  render(); renderListas(); window.scrollTo(0, 0);
 }
+$("#segGastos").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { vibrar(); irAba("gastos", b.dataset.s); } };
+$("#segListas").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { vibrar(); irAba("listas", b.dataset.s); } };
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { vibrar(); irAba(b.dataset.aba); });
 $("#mesAnt").onclick = () => { state.mes = addMes(state.mes, -1); render(); };
 $("#mesProx").onclick = () => { state.mes = addMes(state.mes, 1); render(); };
 $("#mesInput").onchange = e => { if (e.target.value) { state.mes = e.target.value; render(); } };
 document.querySelectorAll("[data-fechar]").forEach(b => b.onclick = () => b.closest("dialog").close());
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
-$("#fab").onclick = () => { vibrar(); if (state.aba === "contas") abrirConta(); else if (state.aba === "cartao") abrirCompra(); else $("#dlgMenu").showModal(); };
+$("#fab").onclick = () => { vibrar(); if (state.aba === "gastos") { state.subGastos === "contas" ? abrirConta() : abrirCompra(); } else $("#dlgMenu").showModal(); };
+$("#mNovoItem").onclick = () => { $("#dlgMenu").close(); irAba("mercado"); $("#novoItem").focus(); };
+$("#mNovaTarefa").onclick = () => { $("#dlgMenu").close(); irAba("tarefas"); $("#novoItem").focus(); };
 $("#mNovaConta").onclick = () => { $("#dlgMenu").close(); abrirConta(); };
 // ao abrir um formulário, começa sempre do topo; ao tocar num campo, ele fica visível acima do teclado
 document.querySelectorAll("dialog").forEach(d => { new MutationObserver(() => { if (d.open) d.scrollTop = 0; }).observe(d, { attributes: true, attributeFilter: ["open"] }); d.addEventListener("focusin", e => { if (e.target.matches("input,select")) setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 350); }); });
@@ -502,8 +547,6 @@ function desenharGraficos(porSeg, cp) {
   $("#gSeg").parentElement.classList.toggle("oculto", segs.length === 0);
   if (segs.length) grafico("gSeg", { type: "doughnut", data: { labels: segs.map(s => `${icone(s[0])} ${s[0]}`), datasets: [{ data: segs.map(s => Math.round(s[1] * 100) / 100), backgroundColor: CORES, borderWidth: 0 }] },
     options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } }, tooltip: tipBRL } } });
-  grafico("gPessoa", { type: "bar", data: { labels: PESSOAS, datasets: [{ data: PESSOAS.map(p => soma(cp.filter(c => c.quem === p))), backgroundColor: ["#0f766e", "#f59e0b"], borderRadius: 10, barThickness: 26 }] },
-    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tipBRL }, scales: { x: eixoBRL, y: { grid: { display: false } } } } });
   const meses = [...Array(12)].map((_, i) => addMes(state.mes, i - 11));
   grafico("gEvol", { type: "bar", data: { labels: meses.map(mesCurto), datasets: [
       { label: "Contas da casa", data: meses.map(m => soma(contasMes(m).filter(c => c.categoria !== "Fatura do cartão"))), backgroundColor: "#0f766e", borderRadius: 6 },
@@ -723,8 +766,57 @@ $("#expCompras").onclick = () => {
     ...l.map(c => [dataBR(c.data), c.loja, c.quem, c.segmento, valorBR(c.valor), c.totalParcelas > 1 ? `${c.parcela}/${c.totalParcelas}` : "", valorBR(c.valorTotal ?? c.valor)])]);
 };
 
+/* ---------- LISTAS: COMPRAS E TAREFAS ---------- */
+const ordenarItens = l => [...l.filter(i => !i.feito).sort((a, b) => (a.criadoMs || 0) - (b.criadoMs || 0)), ...l.filter(i => i.feito).sort((a, b) => (a.feitoMs || 0) - (b.feitoMs || 0))];
+function itemHTML(i, col, comApagar = true) {
+  const quem = i.quem ? ` <span class="tag ${i.quem === PESSOAS[1] ? "d" : ""}">${esc(i.quem)}</span>` : "";
+  return `<div class="li ${i.feito ? "feito" : ""}" data-item="${i.id}" data-col="${col}"><button class="chkc" data-tog aria-label="Marcar">${i.feito ? "✓" : ""}</button><span class="txt">${esc(i.texto)}${quem}</span>${comApagar ? `<button class="del" data-del aria-label="Apagar">×</button>` : ""}</div>`;
+}
+function prevHTML(col, titulo, vazio) {
+  const pend = ordenarItens(state[col]).filter(i => !i.feito);
+  return `<div class="prevTopo"><h2>${titulo}</h2><button class="linkbtn" data-ir="${col}">Ver tudo ›</button></div>` +
+    (pend.length ? pend.slice(0, 5).map(i => itemHTML(i, col, false)).join("") + (pend.length > 5 ? `<div class="prevMais">+ ${pend.length - 5} item(ns)</div>` : "")
+      : `<div class="vazio" style="padding:16px 8px">${vazio}</div>`);
+}
+function renderListas() {
+  if (!state.user) return;
+  $("#prevMercado").innerHTML = prevHTML("mercado", "🛒 Lista de compras", "Nada para comprar 🎉");
+  $("#prevTarefas").innerHTML = prevHTML("tarefas", "✅ Tarefas da casa", "Nenhuma tarefa pendente 🎉");
+  const col = state.subListas, merc = col === "mercado";
+  $("#segListas").querySelectorAll("button").forEach(x => x.classList.toggle("ativo", x.dataset.s === col));
+  $("#novoItem").placeholder = merc ? "O que precisa comprar?" : "O que precisa ser feito?";
+  $("#itemQuem").classList.toggle("oculto", merc);
+  const itens = ordenarItens(state[col]), pend = itens.filter(i => !i.feito), feitos = itens.filter(i => i.feito);
+  $("#listaItens").innerHTML =
+    (pend.length ? `<div class="lista">${pend.map(i => itemHTML(i, col)).join("")}</div>` : `<div class="lista"><div class="vazio"><span class="ic">${merc ? "🛒" : "✅"}</span>${merc ? "Nada na lista de compras." : "Nenhuma tarefa pendente."}<br>Digite acima para adicionar.</div></div>`) +
+    (feitos.length ? `<div class="secao"><span>${merc ? "Comprados" : "Feitas"} (${feitos.length})</span><button class="linkbtn" id="limparFeitos" style="padding:0;font-size:.75rem">🗑️ Apagar ${merc ? "comprados" : "feitas"}</button></div><div class="lista">${feitos.map(i => itemHTML(i, col)).join("")}</div>` : "");
+}
+$("#formItem").onsubmit = e => {
+  e.preventDefault();
+  const texto = $("#novoItem").value.trim(); if (!texto) return;
+  const col = state.subListas, dados = { texto, feito: false, criadoMs: Date.now(), feitoMs: 0, criadoPor: state.user.nome };
+  if (col === "tarefas" && $("#itemQuem").value) dados.quem = $("#itemQuem").value;
+  addDoc(collection(db, col), dados).catch(erroDados); registrar(col === "mercado" ? "adicionou à lista de compras" : "adicionou uma tarefa");
+  $("#novoItem").value = ""; vibrar();
+};
+document.addEventListener("click", e => {
+  const ir = e.target.closest("[data-ir]"); if (ir) { irAba(ir.dataset.ir); return; }
+  if (e.target.closest("#limparFeitos")) {
+    const col = state.subListas, feitos = state[col].filter(i => i.feito);
+    if (!feitos.length || !confirm(`Apagar ${feitos.length} item(ns) marcado(s)?`)) return;
+    const b = writeBatch(db); feitos.forEach(i => b.delete(doc(db, col, i.id))); b.commit().catch(erroDados); registrar("limpou a lista"); return;
+  }
+  const li = e.target.closest("[data-item]"); if (!li) return;
+  const col = li.dataset.col, item = state[col].find(i => i.id === li.dataset.item); if (!item) return;
+  if (e.target.closest("[data-del]")) { deleteDoc(doc(db, col, item.id)).catch(erroDados); registrar(col === "mercado" ? "apagou item da lista" : "apagou uma tarefa"); return; }
+  if (e.target.closest("[data-tog]") || e.target.closest(".txt")) {
+    vibrar(); updateDoc(doc(db, col, item.id), { feito: !item.feito, feitoMs: Date.now() }).catch(erroDados);
+    registrar(col === "mercado" ? (item.feito ? "desmarcou um item" : "marcou um item como comprado") : (item.feito ? "reabriu uma tarefa" : "concluiu uma tarefa"));
+  }
+});
+
 /* ---------- APP INSTALÁVEL ---------- */
-render();
+irAba(state.aba);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
