@@ -294,7 +294,7 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
     <div class="campo"><label>Data da compra</label><input type="date" id="pData" required></div>
     <div class="campo" id="boxParcelas"><label>Parcelas</label><select id="pParc"></select></div>
   </div>
-  <div class="campo"><label>Vai pagar na fatura de</label><select id="pMes"></select><div class="dica" id="pMesDica"></div></div>
+  <div class="campo"><label>Entra na fatura de</label><select id="pMes"></select><div class="dica" id="pMesDica"></div></div>
   <div class="dica oculto" id="infoParcela"></div>
   <div class="acoes">
     <button type="button" class="btn perigo peq oculto" id="pExcluir">🗑️</button>
@@ -326,14 +326,12 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
   <div class="chips" id="chipsSeg"></div>
   <div class="addLinha"><input id="novoSeg" placeholder="Novo segmento"><button class="btn peq" id="addSeg">Adicionar</button></div>
   <div class="cfgTit">💳 Fechamento do cartão</div>
-  <div class="dica" style="margin:0 0 8px">Compras feitas no dia do fechamento ou depois vão para a fatura seguinte.</div>
-  <div class="duas">
-    <div class="campo"><label>Costuma fechar no dia</label><input type="number" id="cfgFecha" min="1" max="31" inputmode="numeric" placeholder="Ex.: 22"></div>
-    <div class="campo"><label>Vence no dia</label><input type="number" id="cfgVence" min="1" max="31" inputmode="numeric" placeholder="Ex.: 1"></div>
-  </div>
+  <div class="dica" style="margin:0 0 8px">Cada compra entra no mês da fatura. Compras feitas no dia do fechamento ou depois vão para a fatura do mês seguinte.</div>
+  <div class="campo"><label>A fatura costuma fechar no dia</label><input type="number" id="cfgFecha" min="1" max="31" inputmode="numeric" placeholder="Ex.: 24"></div>
+  <input type="hidden" id="cfgVence">
   <div class="dica" style="margin:0 0 6px">Fechou num dia diferente? Informe a data daquele mês:</div>
   <div class="duas">
-    <div class="campo"><label>Fatura paga em</label><input type="month" id="cfgFatMes"></div>
+    <div class="campo"><label>Fatura de</label><input type="month" id="cfgFatMes"></div>
     <div class="campo"><label>Fechou / fecha em</label><input type="date" id="cfgFatData"></div>
   </div>
   <button class="btn sec peq" id="addFech" style="width:100%">+ Adicionar data de fechamento</button>
@@ -398,19 +396,18 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add
 
 const state = { contas: [], compras: [], cats: CATEGORIAS_PADRAO, segs: SEGMENTOS_PADRAO, mes: hojeMes(), user: null, aba: "resumo", fPessoa: "", fSeg: "", subGastos: "contas", subListas: "mercado", mercado: [], tarefas: [], cartao: { fecha: null, vence: null, datas: {} } };
 const difMes = (a, b) => { const [ay, am] = a.split("-").map(Number), [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
-// data em que fecha a fatura paga no mês M
+// data em que fecha a fatura do mês M (ex.: a fatura de dezembro fecha em dezembro)
 function fechamentoDe(M) {
   const c = state.cartao;
   if (c.datas && c.datas[M]) return c.datas[M];
   if (!c.fecha) return null;
-  const mesFecha = c.vence && c.fecha < c.vence ? M : addMes(M, -1);
-  const [y, mo] = mesFecha.split("-").map(Number);
-  return `${mesFecha}-${pad(Math.min(c.fecha, new Date(y, mo, 0).getDate()))}`;
+  const [y, mo] = M.split("-").map(Number);
+  return `${M}-${pad(Math.min(c.fecha, new Date(y, mo, 0).getDate()))}`;
 }
-// em qual fatura (mês de pagamento) entra uma compra feita na data d
+// em qual fatura entra uma compra feita na data d: a do próprio mês, ou a do mês seguinte se a fatura já fechou
 function faturaDe(d) {
   let M = d.slice(0, 7);
-  for (let k = 0; k < 4; k++) { const f = fechamentoDe(M); if (f && d < f) return { mes: M, fecha: f }; if (!f && k > 0) return { mes: M, fecha: null }; M = addMes(M, 1); }
+  for (let k = 0; k < 3; k++) { const f = fechamentoDe(M); if (!f) return { mes: M, fecha: null }; if (d < f) return { mes: M, fecha: f }; M = addMes(M, 1); }
   return { mes: M, fecha: fechamentoDe(M) };
 }
 // registra quem fez a última alteração e quando
@@ -720,7 +717,7 @@ function atualizarFatura(mesFixo) {
   $("#pMes").innerHTML = ops.map(m => `<option value="${m}">${nomeMes(m)}${m === f.mes && fechamentoDe(m) ? " (automático)" : ""}</option>`).join("");
   $("#pMes").value = sel;
   $("#pMesDica").textContent = !fechamentoDe(f.mes) ? "Dica: informe o dia de fechamento do cartão na ⚙️ para o mês ser calculado sozinho."
-    : `A fatura de ${nomeMes(f.mes).toLowerCase()} fecha em ${dataBR(f.fecha).slice(0, 5)}.` + ($("#pParc").value > 1 && !compraEditando ? " As demais parcelas vão para os meses seguintes." : "");
+    : `A fatura de ${nomeMes(f.mes).toLowerCase()} fecha em ${dataBR(f.fecha).slice(0, 5)}. Compras a partir dessa data vão para a fatura seguinte.` + ($("#pParc").value > 1 && !compraEditando ? " As demais parcelas vão para os meses seguintes." : "");
 }
 $("#pData").addEventListener("change", () => { if (!mesManual) atualizarFatura(); });
 $("#pParc").addEventListener("change", () => atualizarFatura($("#pMes").value));
