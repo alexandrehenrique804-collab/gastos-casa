@@ -459,7 +459,7 @@ function iniciarDados() {
   unsubs.push(onSnapshot(collection(db, "mercado"), s => { state.mercado = s.docs.map(d => ({ id: d.id, ...d.data() })); renderListas(); }, erroDados));
   unsubs.push(onSnapshot(collection(db, "tarefas"), s => { state.tarefas = s.docs.map(d => ({ id: d.id, ...d.data() })); renderListas(); }, erroDados));
   unsubs.push(onSnapshot(doc(db, "config", "cartao"), s => { const d = s.exists() ? s.data() : {}; state.cartao = { fecha: d.fecha || null, vence: d.vence || null, datas: d.datas || {} }; renderFech(); }, erroDados));
-  unsubs.push(onSnapshot(doc(db, "config", "ultima"), s => { if (!s.exists()) return; const d = s.data({ serverTimestamps: "estimate" }); if (d.quando) $("#ultimaAlt").textContent = `🕒 Última alteração: ${quandoTxt(d.quando.toDate())} · ${d.quem}`; }, () => {}));
+  unsubs.push(onSnapshot(doc(db, "config", "ultima"), s => { if (!s.exists()) return; const d = s.data({ serverTimestamps: "estimate" }); if (d.quando) $("#ultimaAlt").textContent = `Última alteração: ${quandoTxt(d.quando.toDate())} · ${d.quem}`; }, () => {}));
   unsubs.push(onSnapshot(doc(db, "config", "categorias"), s => {
     const d = s.exists() ? s.data() : {};
     state.cats = d.contas?.length ? d.contas : CATEGORIAS_PADRAO;
@@ -777,8 +777,8 @@ function prevHTML(col, titulo, vazio) {
 }
 function renderListas() {
   if (!state.user) return;
-  $("#prevMercado").innerHTML = prevHTML("mercado", "🛒 Lista de compras", "Nada para comprar 🎉");
-  $("#prevTarefas").innerHTML = prevHTML("tarefas", "✅ Tarefas da casa", "Nenhuma tarefa pendente 🎉");
+  $("#prevMercado").innerHTML = prevHTML("mercado", "Lista de compras", "Nada para comprar");
+  $("#prevTarefas").innerHTML = prevHTML("tarefas", "✅ Tarefas da casa", "Nenhuma tarefa pendente");
   const col = state.subListas, merc = col === "mercado";
   $("#segListas").querySelectorAll("button").forEach(x => x.classList.toggle("ativo", x.dataset.s === col));
   $("#novoItem").placeholder = merc ? "O que precisa comprar?" : "O que precisa ser feito?";
