@@ -59,10 +59,10 @@ nav button.ativo span{background:var(--pri-cl)}
 .barra i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#22c55e);border-radius:99px;transition:width .4s}
 .legenda{display:flex;justify-content:space-between;font-size:.82rem;margin-top:8px;color:var(--mut)}
 .legenda b{color:var(--txt)}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
 .mini div{background:var(--card);border-radius:16px;padding:12px 10px;box-shadow:var(--sombra);min-width:0}
 .mini small{display:block;font-size:.7rem;color:var(--mut);font-weight:600}
-.mini b{display:block;font-size:.98rem;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini b{display:block;font-size:1.25rem;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini em{display:block;font-style:normal;font-size:.72rem;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .neg{color:var(--verm)!important}.pos{color:var(--verde)!important}
 .bloco{background:var(--card);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--sombra)}
@@ -178,10 +178,9 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
     <!-- RESUMO -->
     <div id="abaResumo">
       <div class="hero">
-        <div class="rot">Contas do mês</div>
+        <div class="rot">Total do mês · contas + cartão</div>
         <div class="grande" id="hTotal"></div>
-        <div class="barra"><i id="hBarra"></i></div>
-        <div class="legenda"><span>Pago <b id="hPago"></b></span><span>Falta <b id="hFalta"></b></span></div>
+        <div class="legenda" style="margin-top:0"><span id="hVar"></span></div>
       </div>
       <div class="mini" id="mini"></div>
       <div class="bloco"><h2>💳 Cartão por segmento</h2><div class="graf"><canvas id="gSeg"></canvas></div><div class="vazio oculto" id="vSeg"><span class="ic">🛍️</span>Nenhuma compra no cartão neste mês.</div></div>
@@ -315,7 +314,7 @@ const firebaseConfig = {
 };
 const USUARIOS = { "alexandrehenrique804@gmail.com": "Alexandre", "dianakarkour@gmail.com": "Diana" };
 const PESSOAS = ["Alexandre", "Diana"];
-const CATEGORIAS_PADRAO = ["Luz", "Água", "Condomínio", "Internet", "Gás", "Fatura do cartão", "Aluguel", "Outros"];
+const CATEGORIAS_PADRAO = ["Luz", "Água", "Condomínio", "Internet", "Gás", "Aluguel", "Outros"];
 const SEGMENTOS_PADRAO = ["Alimentação/Delivery", "Mercado", "Transporte", "Saúde", "Lazer", "Vestuário", "Casa", "Outros"];
 const ICONES = { "Luz": "💡", "Água": "💧", "Condomínio": "🏢", "Internet": "🌐", "Gás": "🔥", "Fatura do cartão": "💳", "Aluguel": "🏠", "Telefone": "📱", "Celular": "📱", "Streaming": "📺", "Escola": "🎓", "Seguro": "🛡️", "IPTU": "🏛️",
   "Alimentação/Delivery": "🍔", "Mercado": "🛒", "Transporte": "🚗", "Saúde": "💊", "Lazer": "🎉", "Vestuário": "👕", "Casa": "🛋️", "Pet": "🐾", "Farmácia": "💊", "Viagem": "✈️", "Outros": "📦" };
@@ -423,18 +422,19 @@ function agruparPor(lista, campo) { const r = {}; lista.forEach(x => { const k =
 
 function renderResumo() {
   const m = state.mes, cm = contasMes(m), cp = comprasMes(m);
-  const tot = soma(cm), pago = soma(cm.filter(c => c.pago)), totAnt = soma(contasMes(addMes(m, -1))), cart = soma(cp);
-  $("#hTotal").textContent = brl(tot); $("#hPago").textContent = brl(pago); $("#hFalta").textContent = brl(tot - pago);
-  $("#hBarra").style.width = (tot ? Math.min(100, pago / tot * 100) : 0) + "%";
-  const porSeg = agruparPor(cp, "segmento");
-  const top = Object.entries(porSeg).sort((a, b) => b[1] - a[1])[0];
-  const dif = Math.round((tot - totAnt) * 100) / 100;
-  const pct = totAnt ? `${dif > 0 ? "+" : ""}${(dif / totAnt * 100).toFixed(0)}% vs ${mesCurto(addMes(m, -1))}` : "sem mês anterior";
+  const semFatura = l => l.filter(c => c.categoria !== "Fatura do cartão");
+  const cmCasa = semFatura(cm), temFatura = cmCasa.length !== cm.length;
+  const tot = soma(cmCasa), pago = soma(cmCasa.filter(c => c.pago)), cart = soma(cp);
+  const geral = Math.round((tot + cart) * 100) / 100;
+  const ant = addMes(m, -1), geralAnt = Math.round((soma(semFatura(contasMes(ant))) + soma(comprasMes(ant))) * 100) / 100;
+  const dif = Math.round((geral - geralAnt) * 100) / 100;
+  $("#hTotal").textContent = brl(geral);
+  $("#hVar").innerHTML = geralAnt ? `<b class="${dif > 0 ? "neg" : dif < 0 ? "pos" : ""}">${dif > 0 ? "▲ +" : dif < 0 ? "▼ " : ""}${brl(dif)}</b> (${dif > 0 ? "+" : ""}${(dif / geralAnt * 100).toFixed(0)}%) em relação a ${mesCurto(ant)}` : "Sem dados do mês anterior para comparar";
+  const pc = tot ? Math.min(100, pago / tot * 100) : 0;
   $("#mini").innerHTML =
-    `<div><small>💳 Cartão</small><b>${brl(cart)}</b><em>${cp.length} compra(s)</em></div>` +
-    `<div><small>🏆 Maior gasto</small><b>${top ? icone(top[0]) + " " + esc(top[0]) : "—"}</b><em>${top ? brl(top[1]) : "sem compras"}</em></div>` +
-    `<div><small>↕️ Variação</small><b class="${dif > 0 ? "neg" : dif < 0 ? "pos" : ""}">${dif > 0 ? "+" : ""}${brl(dif)}</b><em>${pct}</em></div>`;
-  if (state.aba === "resumo") desenharGraficos(porSeg, cp);
+    `<div><small>🧾 Contas${temFatura ? " (sem a fatura)" : ""}</small><b>${brl(tot)}</b><div class="barra" style="height:6px;margin:8px 0 4px"><i style="width:${pc}%"></i></div><em>${tot ? (tot - pago > 0 ? "Falta pagar " + brl(tot - pago) : "Tudo pago ✓") : "nenhuma conta"}</em></div>` +
+    `<div><small>💳 Cartão</small><b>${brl(cart)}</b><div class="barra" style="height:6px;margin:8px 0 4px;visibility:hidden"></div><em>${cp.length} compra(s)</em></div>`;
+  if (state.aba === "resumo") desenharGraficos(agruparPor(cp, "segmento"), cp);
 }
 
 function grafico(id, cfg) { charts[id]?.destroy(); charts[id] = new Chart(document.getElementById(id), cfg); }
