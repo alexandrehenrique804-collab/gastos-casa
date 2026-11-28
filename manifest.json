@@ -1,11 +1,11 @@
 {
- "name": "Gastos da Casa",
- "short_name": "Gastos",
+ "name": "Nossa Casa",
+ "short_name": "Casa",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f1f5f9",
- "theme_color": "#0f766e",
+ "background_color": "#0ABAB5",
+ "theme_color": "#0ABAB5",
  "lang": "pt-BR",
  "icons": [
   {
