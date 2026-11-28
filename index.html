@@ -40,8 +40,7 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0f766
 .seletorMes{display:flex;align-items:center;justify-content:space-between;margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
 .seletorMes button{width:40px;height:36px;border:0;border-radius:10px;background:transparent;color:#fff;font-size:1.4rem;line-height:1}
 .mesBox{position:relative;flex:1;text-align:center;font-weight:700;font-size:1rem;padding:6px}
-.mesBox span::after{content:" ▾";opacity:.7;font-size:.8em}
-.mesBox input{position:absolute;inset:0;opacity:0;width:100%}
+.mesBox input{display:none}
 main{padding:14px 14px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 /* ---------- navegação ---------- */
 nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--nav);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--borda);display:flex;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
