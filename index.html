@@ -12,8 +12,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<script>try{if(localStorage.getItem("gastos_nome"))document.documentElement.classList.add("logado")}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
+html.logado #telaLogin{display:none!important}html.logado #telaApp.oculto{display:block!important}
 :root{--pri:#0f766e;--pri-esc:#115e59;--pri-cl:#ccfbf1;--bg:#f2f4f7;--card:#fff;--card2:#f8fafc;--txt:#0f172a;--mut:#64748b;--borda:#e5e7eb;--verm:#dc2626;--verm-cl:#fee2e2;--verde:#16a34a;--verde-cl:#dcfce7;--amar:#f59e0b;--amar-cl:#fef3c7;--sombra:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);--nav:rgba(255,255,255,.92)}
 @media (prefers-color-scheme: dark){:root{--bg:#0b1220;--card:#131c2e;--card2:#1a2438;--txt:#e5e7eb;--mut:#94a3b8;--borda:#263248;--pri-cl:#134e4a;--verm-cl:#3b1414;--verde-cl:#12301d;--amar-cl:#3a2a08;--sombra:0 1px 2px rgba(0,0,0,.3);--nav:rgba(19,28,46,.92)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -350,6 +352,7 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add
 
 const state = { contas: [], compras: [], cats: CATEGORIAS_PADRAO, segs: SEGMENTOS_PADRAO, mes: hojeMes(), user: null, aba: "resumo", fPessoa: "", fSeg: "" };
 let unsubs = [];
+try { const n = localStorage.getItem("gastos_nome"); if (n) { state.user = { email: "", nome: n }; $("#nomeUsuario").textContent = "Olá, " + n; $("#avatar").textContent = n[0]; } } catch (e) {}
 function irParaMes(m, txt) { vibrar(); if (m && m !== state.mes) { state.mes = m; render(); toast(`${txt} em ${nomeMes(m)} ✔`); } else toast(txt + " ✔"); }
 const charts = {};
 
@@ -370,10 +373,11 @@ $("#btnSair").onclick = () => { $("#dlgConfig").close(); signOut(auth); };
 onAuthStateChanged(auth, u => {
   unsubs.forEach(f => f()); unsubs = [];
   $("#carregando").classList.add("oculto");
-  if (!u) { $("#btnLogin").classList.remove("oculto"); $("#telaApp").classList.add("oculto"); $("#telaLogin").classList.remove("oculto"); return; }
+  if (!u) { try { localStorage.removeItem("gastos_nome"); } catch (e) {} document.documentElement.classList.remove("logado"); state.user = null; $("#btnLogin").classList.remove("oculto"); $("#telaApp").classList.add("oculto"); $("#telaLogin").classList.remove("oculto"); return; }
   const email = (u.email || "").toLowerCase();
   if (!USUARIOS[email]) { msgLogin(`O e-mail ${email} não tem permissão para usar este site.`); signOut(auth); return; }
   state.user = { email, nome: USUARIOS[email] };
+  try { localStorage.setItem("gastos_nome", state.user.nome); } catch (e) {}
   $("#nomeUsuario").textContent = "Olá, " + state.user.nome;
   $("#avatar").textContent = state.user.nome[0];
   $("#telaLogin").classList.add("oculto"); $("#telaApp").classList.remove("oculto");
@@ -641,6 +645,7 @@ $("#expCompras").onclick = () => {
 };
 
 /* ---------- APP INSTALÁVEL ---------- */
+render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
