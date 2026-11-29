@@ -849,8 +849,7 @@ function renderComprovantes() {
   $("#compQtd").textContent = `${anexados} de ${tipos.length} anexados`;
   $("#listaComp").innerHTML = `<div class="lista">` + tipos.map(t => {
     const c = doMes.find(x => x.tipo === t);
-    return `<div class="comp"><div class="icone">${icone(t === "Fatura do cartão" ? "Fatura do cartão" : t)}</div>
-      <div class="info"><b>${esc(t)}</b><small>${c ? `<span class="ok">✓</span> ${esc(c.arquivo)} · ${tamanhoTxt(c.tamanho)} · ${esc(c.criadoPor)} em ${dataBR(new Date(c.criadoMs).toISOString().slice(0, 10)).slice(0, 5)}` : "Sem comprovante"}</small></div>
+    return `<div class="comp"><div class="info"><b>${esc(t)}</b><small>${c ? `<span class="ok">✓</span> ${esc(c.arquivo)} · ${tamanhoTxt(c.tamanho)} · ${esc(c.criadoPor)} em ${dataBR(new Date(c.criadoMs).toISOString().slice(0, 10)).slice(0, 5)}` : "Sem comprovante"}</small></div>
       <div class="acts">${c ? `<button data-abrir="${c.id}">Abrir</button><button class="x" data-apagar="${c.id}" aria-label="Apagar">×</button>` : `<button class="anexar" data-anexar="${esc(t)}">📎 Anexar</button>`}</div></div>`;
   }).join("") + `</div>`;
 }
