@@ -764,13 +764,17 @@ $("#expCompras").onclick = () => {
 };
 
 /* ---------- LISTAS: COMPRAS E TAREFAS ---------- */
-const ordenarItens = l => [...l.filter(i => !i.feito).sort((a, b) => (a.criadoMs || 0) - (b.criadoMs || 0)), ...l.filter(i => i.feito).sort((a, b) => (a.feitoMs || 0) - (b.feitoMs || 0))];
+// lista de compras: sempre em ordem alfabética (pendentes em cima, comprados embaixo); tarefas: ordem em que foram criadas
+const alfa = (a, b) => (a.texto || "").localeCompare(b.texto || "", "pt-BR", { sensitivity: "base" });
+const ordenarItens = (l, col) => col === "mercado"
+  ? [...l.filter(i => !i.feito).sort(alfa), ...l.filter(i => i.feito).sort(alfa)]
+  : [...l.filter(i => !i.feito).sort((a, b) => (a.criadoMs || 0) - (b.criadoMs || 0)), ...l.filter(i => i.feito).sort((a, b) => (a.feitoMs || 0) - (b.feitoMs || 0))];
 function itemHTML(i, col, comApagar = true) {
   const quem = i.quem ? ` <span class="tag ${i.quem === PESSOAS[1] ? "d" : ""}">${esc(i.quem)}</span>` : "";
   return `<div class="li ${i.feito ? "feito" : ""}" data-item="${i.id}" data-col="${col}"><button class="chkc" data-tog aria-label="Marcar">${i.feito ? "✓" : ""}</button><span class="txt">${esc(i.texto)}${quem}</span>${comApagar ? `<button class="del" data-del aria-label="Apagar">×</button>` : ""}</div>`;
 }
 function prevHTML(col, titulo, vazio) {
-  const pend = ordenarItens(state[col]).filter(i => !i.feito);
+  const pend = ordenarItens(state[col], col).filter(i => !i.feito);
   return `<div class="prevTopo"><h2>${titulo}</h2><button class="linkbtn" data-ir="${col}">Ver tudo ›</button></div>` +
     (pend.length ? pend.slice(0, 5).map(i => itemHTML(i, col, false)).join("") + (pend.length > 5 ? `<div class="prevMais">+ ${pend.length - 5} item(ns)</div>` : "")
       : `<div class="vazio" style="padding:16px 8px">${vazio}</div>`);
@@ -783,7 +787,7 @@ function renderListas() {
   $("#segListas").querySelectorAll("button").forEach(x => x.classList.toggle("ativo", x.dataset.s === col));
   $("#novoItem").placeholder = merc ? "O que precisa comprar?" : "O que precisa ser feito?";
   $("#itemQuem").classList.toggle("oculto", merc);
-  const itens = ordenarItens(state[col]), pend = itens.filter(i => !i.feito), feitos = itens.filter(i => i.feito);
+  const itens = ordenarItens(state[col], col), pend = itens.filter(i => !i.feito), feitos = itens.filter(i => i.feito);
   $("#listaItens").innerHTML =
     (pend.length ? `<div class="lista">${pend.map(i => itemHTML(i, col)).join("")}</div>` : `<div class="lista"><div class="vazio"><span class="ic">${merc ? "🛒" : "✅"}</span>${merc ? "Nada na lista de compras." : "Nenhuma tarefa pendente."}<br>Digite acima para adicionar.</div></div>`) +
     (feitos.length ? `<div class="secao"><span>${merc ? "Comprados" : "Feitas"} (${feitos.length})</span><button class="linkbtn" id="limparFeitos" style="padding:0;font-size:.75rem">🗑️ Apagar ${merc ? "comprados" : "feitas"}</button></div><div class="lista">${feitos.map(i => itemHTML(i, col)).join("")}</div>` : "");
