@@ -158,6 +158,16 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
 .prevTopo h2{margin:0!important}
 .prev .li{padding:9px 2px}
 .prevMais{font-size:.8rem;color:var(--mut);padding:8px 2px 0}
+.comp{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--borda)}
+.comp:last-child{border-bottom:0}
+.comp .info{flex:1;min-width:0}
+.comp .info b{display:block;font-size:.97rem}
+.comp .info small{display:block;color:var(--mut);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp .ok{color:var(--verde);font-weight:700}
+.comp .acts{display:flex;gap:6px;flex-shrink:0}
+.comp .acts button{border:1px solid var(--borda);background:var(--card2);border-radius:10px;padding:7px 10px;font-size:.8rem;font-weight:600}
+.comp .acts .anexar{background:var(--pri);border-color:var(--pri);color:#fff}
+.comp .acts .x{color:var(--verm)}
 .cfgTit{font-size:.8rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
 #toast{position:fixed;left:50%;bottom:calc(156px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:14px;font-size:.9rem;font-weight:600;z-index:100;max-width:90vw;opacity:0;transition:all .25s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #toast.vis{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -218,7 +228,7 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
 
     <!-- GASTOS (contas e cartão) -->
     <div id="abaGastos" class="oculto">
-    <div class="segmentado" id="segGastos"><button data-s="contas" class="ativo">🧾 Contas</button><button data-s="cartao">💳 Cartão</button></div>
+    <div class="segmentado" id="segGastos"><button data-s="contas" class="ativo">🧾 Contas</button><button data-s="cartao">💳 Cartão</button><button data-s="comprovantes">📎 Comprov.</button></div>
     <!-- CONTAS -->
     <div id="abaContas" class="oculto">
       <div class="faixa">
@@ -239,6 +249,14 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
         <div><small>Compras</small><b id="cpQtd"></b></div>
       </div>
       <div id="listaCompras"></div>
+    </div>
+    <!-- COMPROVANTES -->
+    <div id="abaComprovantes" class="oculto">
+      <div class="faixa"><div><small>Comprovantes do mês</small><b id="compQtd"></b></div></div>
+      <div id="listaComp"></div>
+      <button class="btn sec" id="compOutro" style="width:100%;margin-top:12px">+ Outro comprovante</button>
+      <div class="dica" style="text-align:center;margin-top:10px">Somente PDF, até 5 MB. Os arquivos ficam guardados para os dois.</div>
+      <input type="file" id="fileComp" accept="application/pdf,.pdf" class="oculto">
     </div>
     </div>
   </main>
@@ -347,7 +365,7 @@ dialog::backdrop{background:rgba(2,6,23,.5)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===================== CONFIGURAÇÃO ===================== */
 const firebaseConfig = {
@@ -394,7 +412,7 @@ const soma = a => Math.round(a.reduce((s, x) => s + (Number(x.valor) || 0), 0) *
 const vibrar = () => { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} };
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("vis"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("vis"), 2600); }
 
-const state = { contas: [], compras: [], cats: CATEGORIAS_PADRAO, segs: SEGMENTOS_PADRAO, mes: hojeMes(), user: null, aba: "resumo", fPessoa: "", fSeg: "", subGastos: "contas", subListas: "mercado", mercado: [], tarefas: [], cartao: { fecha: null, vence: null, datas: {} } };
+const state = { contas: [], compras: [], cats: CATEGORIAS_PADRAO, segs: SEGMENTOS_PADRAO, mes: hojeMes(), user: null, aba: "resumo", fPessoa: "", fSeg: "", subGastos: "contas", subListas: "mercado", mercado: [], tarefas: [], comprovantes: [], cartao: { fecha: null, vence: null, datas: {} } };
 const difMes = (a, b) => { const [ay, am] = a.split("-").map(Number), [by, bm] = b.split("-").map(Number); return (by - ay) * 12 + (bm - am); };
 // data em que fecha a fatura do mês M (ex.: a fatura de dezembro fecha em dezembro)
 function fechamentoDe(M) {
@@ -457,6 +475,7 @@ function iniciarDados() {
   unsubs.push(onSnapshot(collection(db, "contas"), s => { state.contas = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, erroDados));
   unsubs.push(onSnapshot(collection(db, "compras"), s => { state.compras = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, erroDados));
   unsubs.push(onSnapshot(collection(db, "mercado"), s => { state.mercado = s.docs.map(d => ({ id: d.id, ...d.data() })); renderListas(); }, erroDados));
+  unsubs.push(onSnapshot(collection(db, "comprovantes"), s => { state.comprovantes = s.docs.map(d => ({ id: d.id, ...d.data() })); renderComprovantes(); }, erroDados));
   unsubs.push(onSnapshot(collection(db, "tarefas"), s => { state.tarefas = s.docs.map(d => ({ id: d.id, ...d.data() })); renderListas(); }, erroDados));
   unsubs.push(onSnapshot(doc(db, "config", "cartao"), s => { const d = s.exists() ? s.data() : {}; state.cartao = { fecha: d.fecha || null, vence: d.vence || null, datas: d.datas || {} }; renderFech(); }, erroDados));
   unsubs.push(onSnapshot(doc(db, "config", "ultima"), s => { if (!s.exists()) return; const d = s.data({ serverTimestamps: "estimate" }); if (d.quando) $("#ultimaAlt").textContent = `Última alteração: ${quandoTxt(d.quando.toDate())} · ${d.quem}`; }, () => {}));
@@ -483,9 +502,10 @@ function irAba(aba, sub) {
   $("#abaGastos").classList.toggle("oculto", aba !== "gastos");
   $("#abaContas").classList.toggle("oculto", state.subGastos !== "contas");
   $("#abaCartao").classList.toggle("oculto", state.subGastos !== "cartao");
+  $("#abaComprovantes").classList.toggle("oculto", state.subGastos !== "comprovantes");
   $("#segGastos").querySelectorAll("button").forEach(x => x.classList.toggle("ativo", x.dataset.s === state.subGastos));
   $(".seletorMes").classList.toggle("oculto", aba === "listas");
-  $("#fab").classList.toggle("oculto", aba === "listas");
+  $("#fab").classList.toggle("oculto", aba === "listas" || (aba === "gastos" && state.subGastos === "comprovantes"));
   render(); renderListas(); window.scrollTo(0, 0);
 }
 $("#segGastos").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { vibrar(); irAba("gastos", b.dataset.s); } };
@@ -509,7 +529,7 @@ function render() {
   if (!state.user) return;
   $("#mesLabel").textContent = nomeMes(state.mes);
   $("#mesInput").value = state.mes;
-  renderResumo(); renderContas(); renderCartao();
+  renderResumo(); renderContas(); renderCartao(); renderComprovantes();
 }
 function agruparPor(lista, campo) { const r = {}; lista.forEach(x => { const k = x[campo] || "Outros"; r[k] = (r[k] || 0) + (Number(x.valor) || 0); }); return r; }
 
@@ -815,6 +835,68 @@ document.addEventListener("click", e => {
     registrar(col === "mercado" ? (item.feito ? "desmarcou um item" : "marcou um item como comprado") : (item.feito ? "reabriu uma tarefa" : "concluiu uma tarefa"));
   }
 });
+
+/* ---------- COMPROVANTES (PDF guardado no banco, em partes) ---------- */
+const COMP_FIXOS = ["Condomínio", "Fatura do cartão", "Luz", "Gás"];
+const PARTE = 700000; // caracteres por parte (cada documento do banco aceita até ~1 MB)
+let compTipo = null;
+const tamanhoTxt = b => b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+function renderComprovantes() {
+  if (!state.user) return;
+  const doMes = state.comprovantes.filter(c => c.mes === state.mes);
+  const tipos = [...COMP_FIXOS, ...doMes.map(c => c.tipo).filter(t => !COMP_FIXOS.includes(t)).sort()];
+  const anexados = tipos.filter(t => doMes.some(c => c.tipo === t)).length;
+  $("#compQtd").textContent = `${anexados} de ${tipos.length} anexados`;
+  $("#listaComp").innerHTML = `<div class="lista">` + tipos.map(t => {
+    const c = doMes.find(x => x.tipo === t);
+    return `<div class="comp"><div class="icone">${icone(t === "Fatura do cartão" ? "Fatura do cartão" : t)}</div>
+      <div class="info"><b>${esc(t)}</b><small>${c ? `<span class="ok">✓</span> ${esc(c.arquivo)} · ${tamanhoTxt(c.tamanho)} · ${esc(c.criadoPor)} em ${dataBR(new Date(c.criadoMs).toISOString().slice(0, 10)).slice(0, 5)}` : "Sem comprovante"}</small></div>
+      <div class="acts">${c ? `<button data-abrir="${c.id}">Abrir</button><button class="x" data-apagar="${c.id}" aria-label="Apagar">×</button>` : `<button class="anexar" data-anexar="${esc(t)}">📎 Anexar</button>`}</div></div>`;
+  }).join("") + `</div>`;
+}
+$("#listaComp").onclick = async e => {
+  const an = e.target.closest("[data-anexar]"); if (an) { compTipo = an.dataset.anexar; $("#fileComp").value = ""; $("#fileComp").click(); return; }
+  const ab = e.target.closest("[data-abrir]"); if (ab) { abrirComprovante(ab.dataset.abrir); return; }
+  const ap = e.target.closest("[data-apagar]"); if (ap) { const c = state.comprovantes.find(x => x.id === ap.dataset.apagar); if (c && confirm(`Apagar o comprovante de ${c.tipo}?`)) apagarComprovante(c); }
+};
+$("#compOutro").onclick = () => {
+  const nome = (prompt("Nome do comprovante (ex.: Internet, Água, Seguro):") || "").trim(); if (!nome) return;
+  if (state.comprovantes.some(c => c.mes === state.mes && c.tipo.toLowerCase() === nome.toLowerCase())) { toast("Já existe um comprovante com esse nome neste mês"); return; }
+  compTipo = nome; $("#fileComp").value = ""; $("#fileComp").click();
+};
+$("#fileComp").onchange = async () => {
+  const f = $("#fileComp").files[0]; if (!f || !compTipo) return;
+  if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { toast("Escolha um arquivo PDF"); return; }
+  if (f.size > 5 * 1048576) { toast("O PDF passa de 5 MB"); return; }
+  toast("Enviando comprovante…");
+  const b64 = await new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = erro; r.readAsDataURL(f); });
+  const partes = Math.ceil(b64.length / PARTE);
+  const antigo = state.comprovantes.find(c => c.mes === state.mes && c.tipo === compTipo);
+  const ref = doc(collection(db, "comprovantes")), b = writeBatch(db);
+  for (let i = 0; i < partes; i++) b.set(doc(db, "comprovantesArquivos", `${ref.id}_${i}`), { dados: b64.slice(i * PARTE, (i + 1) * PARTE) });
+  b.set(ref, { mes: state.mes, tipo: compTipo, arquivo: f.name, tamanho: f.size, partes, criadoPor: state.user.nome, criadoMs: Date.now() });
+  try { await b.commit(); if (antigo) apagarComprovante(antigo, true); registrar("anexou um comprovante"); vibrar(); toast("Comprovante salvo ✔"); }
+  catch (er) { erroDados(er); }
+  compTipo = null;
+};
+async function abrirComprovante(id) {
+  const c = state.comprovantes.find(x => x.id === id); if (!c) return;
+  // no app instalado no celular, baixa e abre a visualização do próprio sistema; no navegador, abre em outra aba
+  const instalado = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const janela = instalado ? null : window.open("", "_blank"); toast("Abrindo…");
+  try {
+    let b64 = ""; for (let i = 0; i < c.partes; i++) { const s = await getDoc(doc(db, "comprovantesArquivos", `${id}_${i}`)); b64 += s.data().dados; }
+    const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    if (janela) janela.location.href = url;
+    else { const a = document.createElement("a"); a.href = url; a.download = c.arquivo || "comprovante.pdf"; document.body.appendChild(a); a.click(); a.remove(); }
+  } catch (er) { if (janela) janela.close(); erroDados(er); }
+}
+function apagarComprovante(c, silencioso) {
+  const b = writeBatch(db); b.delete(doc(db, "comprovantes", c.id));
+  for (let i = 0; i < (c.partes || 1); i++) b.delete(doc(db, "comprovantesArquivos", `${c.id}_${i}`));
+  b.commit().catch(erroDados); if (!silencioso) { registrar("apagou um comprovante"); toast("Comprovante apagado"); }
+}
 
 /* ---------- APP INSTALÁVEL ---------- */
 irAba(state.aba);
